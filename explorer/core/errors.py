@@ -55,3 +55,9 @@ class LinkLoopError(FsError):
 
     def __init__(self, message: str = "Too much loop on symlink"):
         super().__init__(message)
+
+class PathNotFoundError(FsError):
+    """Path yang dicari tidak ada."""
+
+    def __init__(self, message: str = "Path tidak ditemukan"):
+        super().__init__(message)
