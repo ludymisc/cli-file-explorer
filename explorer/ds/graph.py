@@ -42,7 +42,7 @@ class DirectedGraph:
         self.vertices[link_id].target_path = target_path
 
     def _target_id(self, vertex):
-        node = self.path_index.get(vertex.target_path)
+        node = self.path_index.search(vertex.target_path)
 
         if node is None:
             return None

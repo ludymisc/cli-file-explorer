@@ -2,19 +2,18 @@ import unittest
 
 from explorer.core.node import DIR, FILE, LINK, Node
 from explorer.ds.graph import BROKEN, CYCLE, OK, DirectedGraph
-from explorer.ds.hash_table import HashTable
+from explorer.ds.hashTable import HashTable
 
 
 class CountingHashTable(HashTable):
-    # HashTable yang menghitung berapa kali get() dipanggil
+    # HashTable yang menghitung berapa kali search() dipanggil
     def __init__(self):
         super().__init__()
         self.lookups = 0
 
-    def get(self, key):
+    def search(self, key):
         self.lookups += 1
-        return super().get(key)
-
+        return super().search(key)
 
 class TestDirectedGraph(unittest.TestCase):
 
@@ -29,16 +28,16 @@ class TestDirectedGraph(unittest.TestCase):
                     parent=parent, target=target)
         self.next_id += 1
         self.graph.add_node(node)
-        self.index.put(path, node)
+        self.index.insert(path, node)
         return node
 
     def add(self, path, node_type, target=None):
         parent_path, name = path.rsplit("/", 1)
 
         if parent_path == "":
-            parent = self.index.get("/")
+            parent = self.index.search("/")
         else:
-            parent = self.index.get(parent_path)
+            parent = self.index.search(parent_path)
 
         node = self._create(path, name, node_type, parent, target)
         self.graph.add_contains(parent.id, node.id)
@@ -48,13 +47,13 @@ class TestDirectedGraph(unittest.TestCase):
 
         return node
 
-    def remove(self, path):
-        node = self.index.get(path)
+    def delete(self, path):
+        node = self.index.search(path)
         self.assertTrue(self.graph.remove_node(node.id))
-        self.index.remove(path)
+        self.index.delete(path)
 
     def status(self, path):
-        node = self.index.get(path)
+        node = self.index.search(path)
         result = self.graph.resolve(node.id)
         return result[0]
 
@@ -67,7 +66,7 @@ class TestDirectedGraph(unittest.TestCase):
             result.append((depth, node.name, mark))
         return result
 
-    def test_neighbors_and_get_node(self):
+    def test_neighbors_and_search_node(self):
         docs = self.add("/docs", DIR)
         a = self.add("/docs/a", FILE)
         link = self.add("/s", LINK, "/docs/a")
@@ -81,24 +80,24 @@ class TestDirectedGraph(unittest.TestCase):
         self.assertIs(self.graph.get_node(a.id), a)
         self.assertIsNone(self.graph.get_node(999))
 
-    def test_remove_file_updates_parent(self):
+    def test_delete_file_updates_parent(self):
         a = self.add("/a", FILE)
-        self.remove("/a")
+        self.delete("/a")
 
         self.assertEqual(self.graph.neighbors(self.root.id), [])
         self.assertIsNone(self.graph.get_node(a.id))
         self.assertFalse(self.graph.remove_node(a.id))
 
-    def test_remove_folder_rejected(self):
+    def test_delete_folder_rejected(self):
         docs = self.add("/docs", DIR)
 
         self.assertFalse(self.graph.remove_node(docs.id))
         self.assertIs(self.graph.get_node(docs.id), docs)
 
-    def test_removed_target_leaves_broken_link(self):
+    def test_deleted_target_leaves_broken_link(self):
         self.add("/a", FILE)
         link = self.add("/s", LINK, "/a")
-        self.remove("/a")
+        self.delete("/a")
 
         self.assertIs(self.graph.get_node(link.id), link)
         self.assertEqual(self.status("/s"), BROKEN)
@@ -107,10 +106,10 @@ class TestDirectedGraph(unittest.TestCase):
     def test_recreated_target_is_ok_again(self):
         self.add("/a", FILE)
         self.add("/s", LINK, "/a")
-        self.remove("/a")
+        self.delete("/a")
         new_a = self.add("/a", FILE)
 
-        link_node = self.index.get("/s")
+        link_node = self.index.search("/s")
         result = self.graph.resolve(link_node.id)
 
         self.assertEqual(result, (OK, new_a))
@@ -122,7 +121,7 @@ class TestDirectedGraph(unittest.TestCase):
 
         self.assertEqual(self.status("/b"), OK)
 
-        self.remove("/f")
+        self.delete("/f")
 
         self.assertEqual(self.status("/a"), BROKEN)
         self.assertEqual(self.status("/b"), BROKEN)
@@ -131,7 +130,7 @@ class TestDirectedGraph(unittest.TestCase):
         self.add("/f", FILE)
         self.add("/a", LINK, "/f")
         self.add("/b", LINK, "/a")
-        self.remove("/a")
+        self.delete("/a")
         self.add("/a", LINK, "/b")
 
         self.assertEqual(self.status("/a"), CYCLE)
@@ -145,10 +144,10 @@ class TestDirectedGraph(unittest.TestCase):
         ]
         self.assertEqual(self.tree(True), expected)
 
-    def test_remove_link_keeps_target(self):
+    def test_delete_link_keeps_target(self):
         a = self.add("/a", FILE)
         self.add("/s", LINK, "/a")
-        self.remove("/s")
+        self.delete("/s")
 
         self.assertIs(self.graph.get_node(a.id), a)
 
@@ -225,7 +224,7 @@ class TestDirectedGraph(unittest.TestCase):
             self.add("/l" + str(i), LINK, previous)
             previous = "/l" + str(i)
 
-        last = self.index.get(previous)
+        last = self.index.search(previous)
         self.index.lookups = 0
 
         result = self.graph.resolve(last.id)
