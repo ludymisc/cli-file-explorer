@@ -127,7 +127,7 @@ class VFS:
         if len(parts) == 0:
             raise _error(InvalidNameError, "'%s'" % path)
 
-        name = path.rstrip("/").split("/")[-1]
+        name = parts[-1]
         self._validate_name(name)
 
         try:
